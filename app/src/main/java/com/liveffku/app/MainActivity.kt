@@ -12,6 +12,7 @@ import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,7 +45,10 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
-        if (granted[Manifest.permission.RECORD_AUDIO] == true) {
+        if (granted[Manifest.permission.RECORD_AUDIO] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
             requestScreenCapture()
         } else {
             Toast.makeText(this, "Izin mikrofon wajib diaktifkan", Toast.LENGTH_SHORT).show()
@@ -54,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val scroll = ScrollView(this)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
@@ -88,16 +93,47 @@ class MainActivity : AppCompatActivity() {
         val stopBtn = Button(this).apply {
             text = "Stop Live"
             setOnClickListener {
-                val intent = Intent(this@MainActivity, StreamService::class.java).apply {
-                    action = StreamService.ACTION_STOP
-                }
-                startService(intent)
-                statusText.text = "Status: Siaran dihentikan"
+                sendStreamAction(StreamService.ACTION_STOP, "Siaran dihentikan")
+            }
+        }
+
+        val mixAudioBtn = Button(this).apply {
+            text = "Audio: Mic + Game"
+            setOnClickListener {
+                sendStreamAction(StreamService.ACTION_AUDIO_MIX, "Audio: Mic + Suara Game")
+            }
+        }
+
+        val internalAudioBtn = Button(this).apply {
+            text = "Audio: Game Internal"
+            setOnClickListener {
+                sendStreamAction(StreamService.ACTION_AUDIO_INTERNAL, "Audio: Suara Game Internal")
+            }
+        }
+
+        val micAudioBtn = Button(this).apply {
+            text = "Audio: Mic Saja"
+            setOnClickListener {
+                sendStreamAction(StreamService.ACTION_AUDIO_MIC, "Audio: Mikrofon")
+            }
+        }
+
+        val muteBtn = Button(this).apply {
+            text = "Bisukan / Aktifkan Mic"
+            setOnClickListener {
+                sendStreamAction(StreamService.ACTION_TOGGLE_MUTE, "Status mikrofon diubah")
+            }
+        }
+
+        val recordBtn = Button(this).apply {
+            text = "Mulai / Stop Rekam MP4"
+            setOnClickListener {
+                sendStreamAction(StreamService.ACTION_TOGGLE_RECORD, "Status rekam MP4 diubah")
             }
         }
 
         statusText = TextView(this).apply {
-            text = "Status: Siap"
+            text = "Status: ${StreamService.currentStatus}"
             setPadding(0, 32, 0, 0)
         }
 
@@ -105,8 +141,29 @@ class MainActivity : AppCompatActivity() {
         layout.addView(urlInput)
         layout.addView(startBtn)
         layout.addView(stopBtn)
+        layout.addView(mixAudioBtn)
+        layout.addView(internalAudioBtn)
+        layout.addView(micAudioBtn)
+        layout.addView(muteBtn)
+        layout.addView(recordBtn)
         layout.addView(statusText)
-        setContentView(layout)
+        scroll.addView(layout)
+        setContentView(scroll)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::statusText.isInitialized) {
+            statusText.text = "Status: ${StreamService.currentStatus}"
+        }
+    }
+
+    private fun sendStreamAction(actionName: String, label: String) {
+        val intent = Intent(this, StreamService::class.java).apply {
+            action = actionName
+        }
+        startService(intent)
+        statusText.text = "Status: $label"
     }
 
     private fun checkPermissionsAndStart() {
