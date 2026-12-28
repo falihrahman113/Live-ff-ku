@@ -66,7 +66,8 @@ class StreamService : Service(), ConnectChecker {
             ScreenSource(baseContext, mediaProjection),
             MicrophoneSource()
         )
-        val audioReady = stream.prepareAudio(128 * 1024, 44100, true)
+                val audioReady = stream.prepareAudio(44100, true, 128 * 1024)
+
         val videoReady = stream.prepareVideo(1280, 720, 2500 * 1024, 30, 0)
         if (audioReady && videoReady) {
             stream.startStream(url)
