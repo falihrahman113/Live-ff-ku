@@ -98,8 +98,12 @@ class StreamService : Service(), ConnectChecker {
                 }
             }
             ACTION_TOGGLE_MUTE -> {
-                val audio = genericStream?.getAudioSource()
+                val audio = genericStream?.audioSource
                 if (audio is MicrophoneSource) {
+                    if (isMicMuted) audio.unMute() else audio.mute()
+                    isMicMuted = !isMicMuted
+                    updateNotification(if (isMicMuted) "Mikrofon dibisukan" else "Mikrofon aktif")
+                } else if (audio is MixAudioSource) {
                     if (isMicMuted) audio.unMute() else audio.mute()
                     isMicMuted = !isMicMuted
                     updateNotification(if (isMicMuted) "Mikrofon dibisukan" else "Mikrofon aktif")
